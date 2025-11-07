@@ -1,0 +1,371 @@
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Instagram, Linkedin, Mail, Github, X } from "lucide-react";
+
+import profileImage from "@/assets/profile.jpg";
+import cert1 from "@/assets/cert1.jpg";
+import cert2 from "@/assets/cert2.jpg";
+import cert3 from "@/assets/cert3.jpg";
+
+import htmlImg from "@/assets/skills/html.png";
+import javaImg from "@/assets/skills/java.png";
+import videoImg from "@/assets/skills/video.png";
+import photoImg from "@/assets/skills/photo.png";
+import pythonImg from "@/assets/skills/python.png";
+
+export default function Portfolio() {
+  const [activeSkill, setActiveSkill] = useState(null); // skill name
+  const [skillModal, setSkillModal] = useState(null); // skill object
+  const [certModal, setCertModal] = useState(null);
+
+  const skills = [
+    { name: "HTML", level: 95, img: htmlImg },
+    { name: "Java", level: 80, img: javaImg },
+    { name: "Video Editing", level: 88, img: videoImg },
+    { name: "Photo Editing", level: 82, img: photoImg },
+    { name: "Python", level: 78, img: pythonImg },
+  ];
+
+  const certificates = [
+    {
+      src: cert1,
+      title: "Certificate 1",
+      issuer: "Issuer A",
+      desc: "Certified in Ethical Hacking - example description.",
+    },
+    {
+      src: cert2,
+      title: "Certificate 2",
+      issuer: "Issuer B",
+      desc: "Advanced Web Development certificate - example description.",
+    },
+    {
+      src: cert3,
+      title: "Certificate 3",
+      issuer: "Issuer C",
+      desc: "Python Programming Certificate - example description.",
+    },
+  ];
+
+  // subtle VFX parallax based on mouse
+  useEffect(() => {
+    const handleMove = (e) => {
+      const root = document.documentElement;
+      const x = (e.clientX / window.innerWidth - 0.5) * 10;
+      const y = (e.clientY / window.innerHeight - 0.5) * 10;
+      root.style.setProperty("--vfx-x", `${x}px`);
+      root.style.setProperty("--vfx-y", `${y}px`);
+    };
+    window.addEventListener("mousemove", handleMove);
+    return () => window.removeEventListener("mousemove", handleMove);
+  }, []);
+
+  // helper: create ripple at click position
+  const createRipple = (container, event) => {
+    const ripple = document.createElement("span");
+    ripple.className = "ripple";
+    ripple.style.left = `${event.nativeEvent.offsetX}px`;
+    ripple.style.top = `${event.nativeEvent.offsetY}px`;
+    container.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 700);
+  };
+
+  return (
+    <div
+      className="min-h-screen bg-black text-white font-sans overflow-x-hidden"
+      style={{ "--vfx-x": "0px", "--vfx-y": "0px" }}
+    >
+      <style>{`
+        /* ---------- VFX / base ---------- */
+        :root { --glass: rgba(255,255,255,0.03); }
+        .vfx-glow {
+          box-shadow: 0 0 30px rgba(255,123,0,0.08),
+                      var(--vfx-x) var(--vfx-y) 120px rgba(255,123,0,0.04);
+          transition: box-shadow .2s ease;
+        }
+        .nav-btn {
+          padding:8px 18px;
+          border-radius:9999px;
+          border:2px solid rgba(255,120,0,0.5);
+        }
+
+        /* ---------- floating & wave ---------- */
+        .floating { animation: float 4s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+
+        /* ---------- skill icon container ---------- */
+        .skill-icon {
+          position: relative;
+          width: 140px;
+          height: 140px;
+          border-radius: 50%;
+          border: 3px solid rgba(255,120,0,0.85);
+          overflow: hidden;
+          cursor: pointer;
+          background: var(--glass);
+          transition: transform .25s ease;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+        }
+        .skill-icon:hover { transform: scale(1.04); }
+
+        .skill-icon img {
+          width: 70%;
+          height: 70%;
+          object-fit: contain;
+          position: relative;
+          z-index: 3;
+          mix-blend-mode: multiply;
+          pointer-events: none;
+        }
+
+        /* liquid fill inside icon */
+        .liquid-fill {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 0%;
+          background: linear-gradient(180deg,#ff7b00,#ff4b00);
+          z-index: 1;
+          transition: height 1.4s cubic-bezier(.22,.9,.36,1);
+          border-radius: 0 0 50% 50% / 0 0 40% 40%;
+          overflow: hidden;
+        }
+
+        /* continuous inner wave */
+        .wave {
+          position: absolute;
+          left: -60%;
+          width: 220%;
+          height: 48px;
+          bottom: 0;
+          background:
+            radial-gradient(closest-side at 50% 50%, rgba(255,255,255,0.18), transparent 60%),
+            linear-gradient(180deg, rgba(255,255,255,0.02), transparent 60%);
+          opacity: 0.55;
+          transform: translateY(0);
+          animation: waveMove 3.2s linear infinite;
+        }
+        @keyframes waveMove { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+        /* subtle slosh when active (modal will use stronger) */
+        .liquid-fill.active { animation: slosh .9s ease-in-out infinite; }
+        @keyframes slosh { 0%{transform:translateY(0)}50%{transform:translateY(-4px)}100%{transform:translateY(0)} }
+
+        /* ripple on touch */
+        .ripple {
+          position: absolute;
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: rgba(255,140,0,0.45);
+          transform: scale(0);
+          opacity: 0.9;
+          z-index: 4;
+          animation: rippleAnim .6s linear forwards;
+        }
+        @keyframes rippleAnim { to { transform: scale(6); opacity: 0; } }
+
+        /* percentage text */
+        .percent-text {
+          position: absolute;
+          top: 50%;
+          left: 0;
+          right: 0;
+          transform: translateY(-50%);
+          font-weight: 900;
+          color: #8a3500; /* dark orange */
+          text-shadow: 0 3px 8px rgba(0,0,0,0.5);
+          z-index: 6;
+          pointer-events: none;
+        }
+
+        /* certificates float */
+        .certificate-card { animation: float 5.5s ease-in-out infinite; }
+
+        /* modals */
+        .modal-bg { background: rgba(0,0,0,0.65); }
+        .liquid-big {
+          width: 220px;
+          height: 220px;
+          border-radius: 50%;
+          position: relative;
+          overflow: hidden;
+          border: 6px solid rgba(255,120,0,0.9);
+          background: rgba(0,0,0,0.16);
+        }
+        .liquid-big .liquid-fill {
+          transition: height 1.2s cubic-bezier(.22,.9,.36,1);
+          border-radius: 50%;
+        }
+        /* strong slosh for modal */
+        .liquid-big .liquid-fill.active {
+          animation: sloshBig 3s ease-in-out infinite;
+        }
+        @keyframes sloshBig { 0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(0)}75%{transform:translateX(6px)}100%{transform:translateX(0)} }
+
+      `}</style>
+
+      {/* NAVBAR */}
+      <nav className="flex justify-between items-center px-6 md:px-10 py-4 bg-black/80 backdrop-blur-md border-b border-orange-500/40 sticky top-0 z-50 vfx-glow">
+        <h1 className="text-2xl md:text-3xl font-bold text-orange-500">Santhosh<span className="text-white">.</span></h1>
+        <ul className="flex space-x-3 md:space-x-6 text-sm md:text-lg font-bold">
+          {['Home','About','Skills','Certificates','Projects','Contact'].map(i=>(
+            <li key={i} className="nav-btn text-orange-400 hover:bg-orange-500 hover:text-black transition-all cursor-pointer">{i}</li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* HERO */}
+      <section id="home" className="flex flex-col md:flex-row justify-between items-center px-6 md:px-24 py-16 bg-gradient-to-b from-black to-[#160b00]">
+        <div className="max-w-xl space-y-4">
+          <h3 className="text-lg text-orange-400 font-semibold">HELLO!</h3>
+          <h1 className="text-4xl md:text-5xl font-extrabold">I'm <span className="text-orange-500">Santhosh Kumar</span></h1>
+          <h2 className="text-xl md:text-2xl font-medium text-gray-300">Cybersecurity & Front-end Developer</h2>
+          <p className="text-gray-400 leading-relaxed">Passionate about web development, cybersecurity, and designing visually powerful digital experiences.</p>
+          <div className="flex flex-wrap gap-3">
+            <a href="/resume.pdf" download className="flex items-center nav-btn bg-orange-500 text-black px-4 py-2 font-semibold shadow-[0_0_12px_#ff7b00]">Resume</a>
+            <button className="nav-btn text-orange-400">Let's Talk</button>
+          </div>
+        </div>
+
+        <div className="relative mt-8 md:mt-0 floating">
+          <div className="absolute inset-0 rounded-full blur-3xl opacity-40 vfx-glow" style={{ background: 'radial-gradient(circle at 30% 30%, rgba(255,123,0,0.5), transparent 25%)' }} />
+          <img src={profileImage} alt="Santhosh" className="relative w-56 h-56 md:w-72 md:h-72 rounded-full border-4 border-orange-500 shadow-[0_0_40px_#ff7b00] object-cover z-10" />
+        </div>
+      </section>
+
+      {/* SKILLS */}
+      <section id="skills" className="py-16 px-6 md:px-12 bg-gradient-to-b from-[#0a0a0a] to-black text-center">
+        <h2 className="text-3xl md:text-4xl font-bold mb-8">My <span className="text-orange-500">Skills</span></h2>
+        <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-8 justify-items-center">
+          {skills.map((s) => (
+            <div
+              key={s.name}
+              className="skill-icon floating"
+              onClick={(e) => {
+                // set active (fill) and open modal
+                setActiveSkill(prev => (prev === s.name ? null : s.name));
+                setSkillModal(prev => (prev && prev.name === s.name ? null : s));
+                createRipple(e.currentTarget, e);
+              }}
+            >
+              <div
+                className={`liquid-fill ${activeSkill === s.name ? "active" : ""}`}
+                style={{ height: activeSkill === s.name ? `${s.level}%` : "0%" }}
+              >
+                <div className="wave" />
+              </div>
+
+              <img src={s.img} alt={s.name} />
+
+              {activeSkill === s.name ? (
+                <div className="percent-text">{s.level}%</div>
+              ) : (
+                <div style={{ position: "absolute", bottom: 8, left: 0, right: 0, textAlign: "center", color: "#ffb37a", fontWeight: 700, zIndex: 4 }}>
+                  {s.name}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CERTIFICATES */}
+      <section id="certificates" className="py-16 px-6 md:px-12 bg-black/95 text-center">
+        <h2 className="text-3xl md:text-4xl font-bold text-orange-500 mb-8">Certificates</h2>
+        <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-8">
+          {certificates.map((c,i)=>(
+            <motion.div key={i} whileHover={{ scale: 1.03 }} className="certificate-card rounded-xl p-4 bg-black/60 border border-orange-500 vfx-glow cursor-pointer" onClick={()=>setCertModal(c)}>
+              <img src={c.src} alt={c.title} className="rounded-lg mb-3 object-cover w-full h-48" />
+              <div className="font-semibold text-orange-400">{c.title}</div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* PROJECTS */}
+      <section id="projects" className="py-16 px-6 md:px-12 bg-gradient-to-b from-black to-[#160b00] text-center">
+        <h2 className="text-3xl md:text-4xl font-bold text-orange-500 mb-8">Future Projects</h2>
+        <div className="max-w-5xl mx-auto grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {[
+            { title: 'Phishing Detection Tool', desc: 'Uses ML to detect phishing websites.' },
+            { title: 'Network Vulnerability Scanner', desc: 'Scans local networks for vulnerabilities.' },
+            { title: 'Password Strength Analyzer', desc: 'Analyzes password strength and suggests improvements.' },
+          ].map((proj,i)=>(
+            <motion.div key={i} whileHover={{ scale: 1.03 }} className="border border-orange-500 rounded-lg p-6 bg-black/60 shadow-[0_0_20px_#ff7b00]">
+              <h3 className="text-2xl font-semibold text-orange-400 mb-2">{proj.title}</h3>
+              <p className="text-gray-300">{proj.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* CONTACT */}
+      <section id="contact" className="py-16 px-6 md:px-12 bg-black text-center">
+        <h2 className="text-3xl md:text-4xl font-bold text-orange-500 mb-8">Get in Touch</h2>
+        <form className="max-w-xl mx-auto space-y-4">
+          <input type="text" placeholder="Your Name" className="w-full bg-transparent border border-orange-500 rounded-lg px-4 py-3 text-white placeholder-gray-400" />
+          <input type="email" placeholder="Your Email" className="w-full bg-transparent border border-orange-500 rounded-lg px-4 py-3 text-white placeholder-gray-400" />
+          <textarea placeholder="Your Message" rows="4" className="w-full bg-transparent border border-orange-500 rounded-lg px-4 py-3 text-white placeholder-gray-400" />
+          <motion.button whileHover={{ scale: 1.03 }} className="w-full bg-gradient-to-r from-orange-500 to-yellow-400 text-black font-semibold px-6 py-3 rounded-lg">Send Message</motion.button>
+        </form>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="py-8 text-center bg-black border-t border-orange-500/30">
+        <div className="flex justify-center space-x-6 mb-4">
+          <a href="#" target="_blank" rel="noreferrer"><Linkedin className="text-orange-400 hover:scale-110 transition-transform" /></a>
+          <a href="#" target="_blank" rel="noreferrer"><Instagram className="text-orange-400 hover:scale-110 transition-transform" /></a>
+          <a href="#" target="_blank" rel="noreferrer"><Github className="text-orange-400 hover:scale-110 transition-transform" /></a>
+          <a href="mailto:santhosh06bala@gmail.com" target="_blank" rel="noreferrer"><Mail className="text-orange-400 hover:scale-110 transition-transform" /></a>
+        </div>
+        <p className="text-gray-500 text-sm">© 2025 Santhosh Kumar | Designed with 💧 & 🔥</p>
+      </footer>
+
+      {/* SKILL MODAL */}
+      {skillModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center modal-bg p-4">
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="max-w-lg w-full bg-black/85 rounded-xl p-6 border border-orange-500 vfx-glow relative">
+            <button onClick={()=>{ setSkillModal(null); setActiveSkill(null); }} className="absolute right-4 top-4 p-1 rounded-full bg-black/60 border border-orange-500"><X /></button>
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <div className="flex-1 text-left">
+                <h3 className="text-2xl font-bold text-orange-400">{skillModal.name}</h3>
+                <p className="text-gray-300 mt-2">Interactive water-level: tap icons to fill. This modal shows enlarged sloshing water.</p>
+              </div>
+              <div className="ml-0 md:ml-6 flex flex-col items-center">
+                <div className="liquid-big">
+                  <div className={`liquid-fill active`} style={{ height: `${skillModal.level}%` }}>
+                    <div className="wave" />
+                  </div>
+                </div>
+                <div className="mt-4 text-2xl font-extrabold" style={{ color: '#8a3500' }}>{skillModal.level}%</div>
+                <div className="mt-2 text-sm text-gray-300">Animated orange liquid — wave + slosh</div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* CERTIFICATE MODAL */}
+      {certModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center modal-bg p-4">
+          <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="max-w-3xl w-full bg-black/80 rounded-xl p-6 border border-orange-500 vfx-glow relative">
+            <button onClick={()=>setCertModal(null)} className="absolute right-4 top-4 p-1 rounded-full bg-black/60 border border-orange-500"><X /></button>
+            <div className="grid md:grid-cols-2 gap-6 items-center">
+              <img src={certModal.src} alt={certModal.title} className="w-full h-64 object-cover rounded-lg" />
+              <div>
+                <h3 className="text-2xl font-bold text-orange-400">{certModal.title}</h3>
+                <p className="text-gray-300 mt-2 font-semibold">Issuer: {certModal.issuer}</p>
+                <p className="text-gray-300 mt-4">{certModal.desc}</p>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+    </div>
+  );
+}
